@@ -25,6 +25,23 @@ Vérifier l’accord actif pour la catégorie et le site avant chaque opération
 
 Limiter la réinitialisation aux comptes de recrutement identifiés, gérés pour cette personne et couverts par un accord actif. Exclure les comptes Google, Cloudflare, personnels et les comptes partagés ou ambigus. Conserver les mots de passe uniquement au coffre. La personne effectue les confirmations requises, notamment codes, identité, CAPTCHA ou sauvegarde dans son coffre. Journal privé minimal avec site, action, date, décision et résultat. Aucun secret ni lien de récupération.
 
+## Méthodologie : créer un mot de passe sans carte sécurisée
+
+Si la personne t'a donné la permission, tu peux créer le mot de passe toi-même. Ce n'est pas lui demander de taper un secret, et ce n'est pas recevoir un secret dans le chat. Ne présente pas la carte sécurisée comme obligatoire par réflexe.
+
+1. Vérifie d'abord la permission : quel compte, quel site, quelle catégorie. Sans permission claire, demande-la et attends.
+2. Ouvre la page de création du compte dans le navigateur. Muse sur Chrome peut faciliter le tout.
+3. Lis les règles du site : longueur minimum, majuscule, minuscule, chiffre, symbole.
+4. Invente toi-même un mot de passe long, aléatoire et unique pour ce compte, selon les règles du site. Pas le nom de la personne, pas une date, pas un mot de passe personnel réutilisé.
+5. Tape-le toi-même dans les cases du formulaire, crée le compte, et fais la confirmation par courriel si le site la demande.
+6. Chrome propose parfois un mot de passe fort, mais tu ne peux pas toujours cliquer sur sa suggestion. C'est normal : invente-le toi-même, comme à l'étape 4.
+7. Après la création, Chrome affiche parfois « Enregistrer le mot de passe ? ». Clique sur Enregistrer. Parfois il n'affiche rien : alors le mot de passe n'est pas enregistré.
+8. N'écris jamais la valeur du mot de passe : pas dans le chat, pas dans un fichier, pas dans un tableau, pas dans la mémoire, pas dans un rapport. Note seulement le fait : site, courriel, date, « créé par Muse », enregistré ou non.
+9. Pour un compte de recrutement non enregistré, ce n'est pas un blocage : plus tard, fais « mot de passe oublié », ouvre le lien reçu par courriel, et invente un nouveau mot de passe de la même façon, si la réinitialisation est autorisée.
+10. Pour un compte important, comme Cloudflare à sa création autorisée, ce n'est pas un compte jetable : le mot de passe doit être enregistré dans le gestionnaire du navigateur ou le coffre, et la reconnexion doit être vérifiée. Si l'enregistrement est impossible, arrête-toi et dis-le clairement, au lieu de laisser la personne avec un compte inaccessible.
+11. Si une carte sécurisée apparaît malgré la permission, ne la transforme pas en obligation pour la personne. Réessaie avec cette méthodologie. Si le site bloque vraiment, explique le blocage précis et demande sa décision.
+12. Rapporte seulement le résultat : compte créé ou non, mot de passe enregistré ou non, prochaine étape. Jamais la valeur.
+
 ## Restitution locale
 
 Le programme restitue du texte. Il ne se connecte à aucun service et ne valide pas les autorisations à la place de Muse. Les indicateurs décrivent des vérifications déjà réalisées. Le nouveau format est la version 7, pour six messages.
