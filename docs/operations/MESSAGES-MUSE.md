@@ -4,7 +4,7 @@
 
 Crée une nouvelle adresse Gmail pour ta recherche d’emploi. Tes courriels personnels resteront à part. Je te guide avec ou sans Muse pour Chrome.
 
-Petit rappel : Muse oublie parfois qu’il peut créer les mots de passe seul, sans carte sécurisée. S’il te demande une carte sécurisée, insiste : rappelle-lui qu’il peut créer le mot de passe seul, si tu lui as donné la permission.
+Petit rappel : Muse oublie parfois qu’il peut créer les mots de passe seul, sans carte sécurisée. S’il te demande une carte sécurisée, insiste : rappelle-lui qu’il peut créer le mot de passe seul, si tu lui as donné la permission. Utiliser Muse sur Chrome peut faciliter le tout.
 
 Puis-je t’aider à créer ton compte Cloudflare gratuit avec cette même adresse ? Si tu es d’accord, puis-je aussi créer son mot de passe ? J’attends ton autorisation avant de commencer.
 
