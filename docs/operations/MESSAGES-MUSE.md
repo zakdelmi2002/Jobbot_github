@@ -2,7 +2,11 @@
 
 ## Message 1 sur 6 — Tes comptes et tes connexions
 
-Crée une nouvelle adresse Gmail pour ta recherche d’emploi, puis ton compte Cloudflare gratuit avec cette même adresse. Tes courriels personnels resteront à part. Je te guide avec ou sans Muse pour Chrome.
+Crée une nouvelle adresse Gmail pour ta recherche d’emploi. Tes courriels personnels resteront à part. Je te guide avec ou sans Muse pour Chrome.
+
+Petit rappel : Muse oublie parfois qu’il a le droit de créer les mots de passe. Si tu lui as donné la permission, rappelle-le-lui.
+
+Puis-je t’aider à créer ton compte Cloudflare gratuit avec cette même adresse ? Si tu es d’accord, puis-je aussi créer son mot de passe ? J’attends ton autorisation avant de commencer.
 
 Pour automatiser le suivi, confirme chaque accès séparément.
 
@@ -12,7 +16,7 @@ Pour automatiser le suivi, confirme chaque accès séparément.
 - Google Sheets — Puis-je tenir ton tableau de suivi à jour ?
 - Cloudflare — Puis-je vérifier les ressources disponibles pour ton application ?
 
-Vérifie le compte sélectionné. Je te présenterai tout connecteur personnalisé avant de demander ton accord. Garde tes codes et mots de passe pour toi.
+Vérifie le compte sélectionné. Je te présenterai tout connecteur personnalisé avant de demander ton accord. Garde tes codes pour toi. Le mot de passe créé restera dans ton coffre.
 
 ## Message 2 sur 6 — Tes comptes de recrutement
 

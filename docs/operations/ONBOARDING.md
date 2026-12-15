@@ -12,7 +12,7 @@ Ces neuf rubriques servent au classement interne. L’ordre des questions est ce
 | Question / action | Va dans |
 |---|---|
 | Adresse Gmail dédiée à JobBot (conseillée) | Coffre Muse, `account_key` des comptes candidats |
-| Compte Cloudflare gratuit créé et confirmé par la personne | Installation (INSTALLER-JOBBOT.md) |
+| Compte Cloudflare gratuit : petit rappel mots de passe envoyé, autorisation demandée avant d’aider à créer le compte et son mot de passe, confirmations faites par la personne | Installation (INSTALLER-JOBBOT.md) |
 | Connexion Google à JobBot faite par la personne | `GET /api/google/status` doit répondre `connected` |
 | Connecteurs Muse : Gmail (lecture), Drive, Chrome si possible | Environnement Muse |
 | Préférences pour les comptes et les courriels. Accords révocables par catégorie pour les comptes de recrutement et les réinitialisations. Accord individuel avant chaque envoi. | Réglages privés et demande individuelle |

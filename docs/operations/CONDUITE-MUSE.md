@@ -6,7 +6,7 @@ Garder une progression par personne. À la demande, suspendre et reprendre sans 
 
 ## Ordre des opérations
 
-1. Laisser la personne créer Gmail et Cloudflare avec la même adresse. La guider dans Chrome ou par écrit.
+1. Laisser la personne créer Gmail. Avant Cloudflare, envoyer le petit rappel sur les mots de passe, puis demander l’autorisation d’aider à créer le compte Cloudflare avec la même adresse et de créer son mot de passe. Attendre l’accord avant de commencer. Guider la personne dans Chrome ou par écrit; elle fait les confirmations demandées.
 2. Vérifier avec elle les [connexions acceptées](ACCES-API.md). Contrôler le compte Drive sélectionné. Vérifier chaque droit nécessaire dans Cloudflare. Laisser les services refusés désactivés. Proposer une pièce jointe, le suivi manuel ou un tableau facultatif si nécessaire.
 3. Au message 2, enregistrer les décisions séparées sur les comptes employeurs, les sources de recherche et la réinitialisation. Attendre les critères avant toute inscription.
 4. Au message 3, confirmer les faits du CV et les langues. Utiliser l’IA Cloudflare seulement sur accord et si le quota le permet.
