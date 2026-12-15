@@ -1,0 +1,18 @@
+name = "jobbot"
+main = "src/worker.js"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+[ai]
+binding = "AI"
+[[d1_databases]]
+binding = "DB"
+database_name = "jobbot"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
+[triggers]
+crons = ["*/15 * * * *"]
+[vars]
+APP_NAME = "jobbot"
+ACCESS_TEAM = "https://REPLACE.cloudflareaccess.com"
+ACCESS_AUD = "REPLACE"
+JOBBOT_TIME_ZONE = "America/Toronto"
+JOBBOT_DISPLAY_NAME = "Your Name"

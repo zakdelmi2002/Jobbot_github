@@ -1,0 +1,68 @@
+# JobBot
+
+JobBot cherche des offres, prépare un CV ciblé pour chaque poste, et aide à envoyer les candidatures. Il est fait pour Muse, qui fait le travail avec l'IA Cloudflare pour les modifications ATS. Une autre IA peut aussi l'installer en suivant le guide.
+
+Il est possible de modifier/personnaliser le système, l'application et les différents détails avec Muse sur l'application Muse (réponse en temps réel) ou dans la section chat de l'appli JobBot (périodes de lecture par Muse des messages chat réglables dans l'app JobBot).
+
+## Comment installer
+
+1. Envoyez ce lien à votre Muse.
+2. Demandez à Muse de suivre les six messages de docs/CONDUITE-MUSE.md, puis la procédure de docs/INSTALLER-JOBBOT.md.
+3. Répondez aux questions de Muse dans Muse. C'est l'onboarding : votre profil, les autorisations que vous donnez à Muse, ville et distance voulues, salaire visé, types de postes.
+4. Muse installe votre copie JobBot et la règle avec vos réponses. Au début, pause activée, aucun envoi réel.
+
+Conseil : pour cette installation précise, utilisez l'extension Muse pour Chrome si vous l'avez. Ça facilite l'accès aux pages de création de comptes et aux réglages. Ce n'est pas obligatoire.
+
+Créez une nouvelle adresse Gmail réservée à votre recherche, puis votre compte Cloudflare gratuit avec cette même adresse.
+
+Cela permettra à l'IA d'accéder aux comptes et d'en créer de nouveaux avec cette adresse sans toucher à votre compte principal contenant beaucoup d'informations privées et personnelles.
+
+Vérifier les accords révocables par catégorie et respecter les exclusions avant toute opération sur un compte de recrutement. Les mots de passe et leurs variantes restent dans le coffre sécurisé.
+
+Laissez aussi les notifications de l'app Muse activées sur votre téléphone : c'est ainsi que vous saurez quand Muse attend votre autorisation pour postuler.
+
+Voir [les six messages](MESSAGES-MUSE.md) et [le guide des connexions et clés](ACCES-API.md). Ne partagez aucune clé dans la conversation.
+
+## Qui crée quoi
+
+**Vous créez/connectez vous-même, avec votre courriel :**
+
+- Votre compte Cloudflare gratuit, si vous n'en avez pas ou voulez en créer un avec votre nouvelle adresse mail. Muse vous guide, vous cliquez et vous confirmez.
+- Votre connexion Google pour entrer dans JobBot. Vous vous connectez vous-même.
+- Les connecteurs nécessaires pour Muse (Gmail, Drive, etc.).
+
+**Muse crée pour vous, dans vos comptes, avec votre accord :**
+
+- Votre copie JobBot sur votre Cloudflare : base de données, réglages, passes quotidiennes, pause au début.
+- Les secrets techniques de l'installation, seulement dans Cloudflare. Jamais dans GitHub, jamais dans le chat.
+- Vos alertes et sources d'offres gratuites, quand le site le permet sans votre confirmation personnelle.
+- Les comptes candidats sur les sites d'emploi, quand c'est permis et sans code personnel. Sinon, Muse vous le dit et vous le faites.
+
+Muse pourrait nécessiter que vous cliquiez sur les liens de confirmation, etc., mais si vous connectez votre adresse Gmail dans la console web Muse, alors il pourra s'occuper seul de la grande majorité de ces cas.
+
+## Au quotidien, une fois l'onboarding fait
+
+Muse cherche les postes, crée les comptes, les CV et lettres de motivation et postule pour vous.
+
+Vous n'avez qu'à approuver les envois sur l'app Muse quand une approbation est demandée (un seul moment dans la journée, réglable sur l'app), et si Muse a besoin de votre intervention ou a des questions, vous y répondez sur l'application JobBot.
+
+## JobBot en plus de détails
+
+- Recherche d'offres chaque jour.
+- Mandat lu mot à mot, CV créé neuf pour chaque poste, score ATS minimum 70 réglable.
+- Pose des questions si besoin d'éclaircissements. Pas de mensonges dans le CV.
+- Envois groupés à l'heure choisie, approbation par candidature.
+- Suivi courriels avec employeurs avec les textes que vous approuverez ou modifierez sur l'app, note les personnes vous ayant contacté de la part des différentes entreprises (nom, email : création d'un réseau), signale les entrevues à venir.
+
+## Pour Muse qui installe
+
+Commencer par [les questions initiales](ONBOARDING.md), [les sources](SOURCES.md) et [la procédure de test](INTEGRATION.md).
+
+Lire dans cet ordre, au complet, avant de commencer :
+1. docs/ONBOARDING.md : les questions à poser à la personne.
+2. docs/INSTALLER-JOBBOT.md : l'installation.
+3. docs/SHEET.md et docs/SOURCES.md : le Sheet de suivi, les sources d'offres et les alertes.
+4. docs/DAILY-CHECKLIST.md, docs/passes/ et docs/VERIFICATION.md : le travail de chaque jour.
+5. docs/PASSES-MUSE.md : la référence des routes.
+
+Ne jamais mettre de secret dans GitHub.

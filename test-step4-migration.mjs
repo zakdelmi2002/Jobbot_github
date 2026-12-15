@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { migrateExisting } from './scripts/migrate-existing.mjs';
+import { openRefreshToken, sealRefreshToken } from './src/google-security.js';
+const schema=`CREATE TABLE IF NOT EXISTS applications(id INTEGER PRIMARY KEY,title TEXT,company TEXT,place TEXT,mandate_text TEXT,cv TEXT,ats_score INTEGER,updated_at INTEGER);
+CREATE TABLE IF NOT EXISTS google_auth(id INTEGER PRIMARY KEY,refresh_token TEXT,moved_to_secret INTEGER);
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT,updated_at INTEGER);
+CREATE TABLE IF NOT EXISTS cv_templates(label TEXT PRIMARY KEY,cv_text TEXT,updated_at INTEGER);
+ALTER TABLE applications ADD COLUMN claimed_by TEXT;
+CREATE INDEX IF NOT EXISTS idx_claim ON applications(claimed_by);`;
+const templates={a:'Synthetic CV a',b:'Synthetic CV b',c:'Synthetic CV c',d:'Synthetic CV d'};
+const env={GOOGLE_CLIENT_ID:'synthetic-client',GOOGLE_TOKEN_ENCRYPTION_KEY:Buffer.alloc(32,7).toString('base64url')};
+const score=({cvText})=>({score:cvText===templates.a?80:20});
+const opts={schema,templates,env,score,now:100};
+function fixture(t){const db=new DatabaseSync(':memory:');t.after(()=>db.close());db.exec(schema.split('CREATE TABLE IF NOT EXISTS cv_templates')[0]);db.prepare('INSERT INTO settings VALUES(?,?,?)').run('daily_cap','12',1);const add=db.prepare('INSERT INTO applications VALUES(?,?,?,?,?,?,?,?)');for(let i=1;i<=50;i++)add.run(i,'Title','Company','Place','Mandate','a',80,i);return db;}
+const has=(db,t)=>!!db.prepare('SELECT name FROM sqlite_master WHERE name=?').get(t);
+test('migration preserves 50 scores, counts, existing settings and adds missing ATS default',async t=>{const db=fixture(t);const r=await migrateExisting(db,opts);assert.equal(r.committed,true);assert.deepEqual(r.ats,{sampled:50,matched:50,required:50});assert.equal(r.rows_preserved,true);assert.equal(r.settings_preserved,true);assert.equal(db.prepare("SELECT value FROM settings WHERE key='daily_cap'").get().value,'12');assert.equal(db.prepare("SELECT value FROM settings WHERE key='ats_min'").get().value,'70');assert.equal(r.cv_added,4);});
+test('migration is idempotent, preserves custom ATS and does not rewrite encrypted grants or CVs',async t=>{const db=fixture(t);db.prepare('INSERT INTO settings VALUES(?,?,?)').run('ats_min','85',1);db.prepare('INSERT INTO google_auth VALUES(?,?,?)').run(1,'synthetic-refresh',0);await migrateExisting(db,opts);const before=db.prepare('SELECT * FROM google_auth').all();const cvs=db.prepare('SELECT * FROM cv_templates').all();const r=await migrateExisting(db,{...opts,now:200});assert.equal(r.committed,true);assert.equal(r.encrypted_grants,0);assert.equal(r.cv_added,0);assert.deepEqual(db.prepare('SELECT * FROM google_auth').all(),before);assert.deepEqual(db.prepare('SELECT * FROM cv_templates').all(),cvs);assert.equal(db.prepare("SELECT value FROM settings WHERE key='ats_min'").get().value,'85');});
+test('plaintext is replaced with authenticated ciphertext, including historical grant rows',async t=>{const db=fixture(t);db.prepare('INSERT INTO google_auth VALUES(?,?,?)').run(1,'active-test',0);db.prepare('INSERT INTO google_auth VALUES(?,?,?)').run(2,'old-test',1);const r=await migrateExisting(db,opts);assert.equal(r.encrypted_grants,2);for(const [id,plain] of [[1,'active-test'],[2,'old-test']]){const stored=db.prepare('SELECT refresh_token FROM google_auth WHERE id=?').get(id).refresh_token;assert.notEqual(stored,plain);assert.equal(await openRefreshToken(env,stored),plain);}});
+test('missing key refuses all schema and data mutations',async t=>{const db=fixture(t);await assert.rejects(migrateExisting(db,{...opts,env:{}}),/missing_google_encryption_config/);assert.equal(has(db,'cv_templates'),false);assert.equal(db.prepare('SELECT count(*) n FROM settings').get().n,1);});
+// Claude 12/12 : un score stocké différent est signalé dans le rapport mais n'annule plus la migration (les scores stockés viennent souvent de la notation manuelle).
+test('score mismatch is reported, not blocking',async t=>{const db=fixture(t);db.prepare('UPDATE applications SET ats_score=77 WHERE id=50').run();const r=await migrateExisting(db,opts);assert.equal(r.committed,true);assert.equal(r.ats.matched,49);});
+test('wrong key for an existing ciphertext aborts atomically',async t=>{const db=fixture(t);const cipher=await sealRefreshToken({...env,GOOGLE_TOKEN_ENCRYPTION_KEY:Buffer.alloc(32,8).toString('base64url')},'fake');db.prepare('INSERT INTO google_auth VALUES(?,?,?)').run(1,cipher,0);await assert.rejects(migrateExisting(db,opts),/existing_ciphertext_invalid/);assert.equal(has(db,'cv_templates'),false);assert.equal(db.prepare('SELECT refresh_token FROM google_auth').get().refresh_token,cipher);});

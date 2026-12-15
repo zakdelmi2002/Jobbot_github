@@ -1,0 +1,24 @@
+[
+  {
+    "track": "Logistique",
+    "cv": "principal FR",
+    "profile_facts": [
+      {
+        "id": "f1",
+        "text": "Diplôme en logistique (exemple fictif)"
+      },
+      {
+        "id": "f2",
+        "text": "Suivi des commandes et des livraisons en entrepôt (exemple fictif)"
+      },
+      {
+        "id": "f3",
+        "text": "Mise à jour de tableaux de stock (exemple fictif)"
+      }
+    ],
+    "negative_profile": [
+      "gestion d’équipe",
+      "douane"
+    ]
+  }
+]

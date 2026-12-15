@@ -1,0 +1,14 @@
+{
+  "first_name": "Prénom",
+  "last_name": "Nom",
+  "email": "jobbot.exemple@example.invalid",
+  "phone": "+1 000 000 0000",
+  "city": "Ville",
+  "linkedin_url": "https://example.invalid/profil",
+  "work_authorization_canada": true,
+  "needs_sponsorship_canada": false,
+  "willing_to_relocate": true,
+  "available_from": "2027-01-05",
+  "salary_answer": "Selon l'échelle du poste",
+  "diversity_answers": "prefer_not_to_say"
+}

@@ -1,0 +1,8 @@
+{
+  "pilot": "",
+  "spending": {"providerStop":false,"requestsPerDay":null,"rateLimit":false,"aiCallsPerDay":0,"proof":""},
+  "accessibility": {"keyboard":false,"images":false,"proof":""},
+  "data": {"allTablesReviewed":false,"isolationTest":false,"proof":""},
+  "texts": {"enabled":false,"writtenOptIn":false,"withdrawalTest":false,"proof":""},
+  "loops": {"depth":null,"iterations":null,"deduplication":false,"proof":""}
+}

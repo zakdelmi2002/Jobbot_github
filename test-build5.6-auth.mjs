@@ -1,0 +1,52 @@
+import { makeEnv } from './test-helpers.mjs'; // 5.16 : synthetic installation fixtures
+import { generateKeyPairSync, createSign } from 'node:crypto';
+const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = publicKey.export({ format: 'jwk' });
+const KID = 'k1', TEAM = 'https://auth-fixture.cloudflareaccess.com', AUD = 'b'.repeat(64);
+let jwksCalls = 0;
+globalThis.fetch = async (u) => { if (String(u).endsWith('/cdn-cgi/access/certs')) { jwksCalls++; return new Response(JSON.stringify({ keys: [{ ...jwk, kid: KID, alg: 'RS256' }] }), { status: 200 }); } throw new Error('unexpected fetch ' + u); };
+const b64u = (b) => Buffer.from(b).toString('base64url');
+const sign = (payload, { kid = KID, key = privateKey } = {}) => { const h = b64u(JSON.stringify({ alg: 'RS256', kid, typ: 'JWT' })); const p = b64u(JSON.stringify(payload)); const s = createSign('RSA-SHA256').update(h + '.' + p).sign(key); return h + '.' + p + '.' + b64u(s); };
+const now = Math.floor(Date.now() / 1000);
+const good = { aud: [AUD], iss: TEAM, exp: now + 3600, nbf: now - 10, email: 'test@example.invalid' };
+const { verifyAccessJwt, apiGate, default: worker } = await import('./src/index.js');
+const env = makeEnv({ MUSE_SERVICE_TOKEN: 'svc-secret', ACCESS_TEAM: TEAM, ACCESS_AUD: AUD });
+let pass = 0, fail = 0; const t = (name, cond) => { if (cond) pass++; else { fail++; console.log('FAIL', name); } };
+t('valid', (await verifyAccessJwt(env, sign(good))) === null);
+t('wrong aud', (await verifyAccessJwt(env, sign({ ...good, aud: ['other'] }))) === 'aud');
+t('wrong iss', (await verifyAccessJwt(env, sign({ ...good, iss: 'https://evil.cloudflareaccess.com' }))) === 'iss');
+t('expired', (await verifyAccessJwt(env, sign({ ...good, exp: now - 3600 }))) === 'exp');
+t('not yet valid', (await verifyAccessJwt(env, sign({ ...good, nbf: now + 3600 }))) === 'nbf');
+const other = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+t('bad signature', (await verifyAccessJwt(env, sign(good, { key: other }))) === 'sig');
+t('unknown kid', (await verifyAccessJwt(env, sign(good, { kid: 'nope' }))) === 'kid');
+t('garbage', (await verifyAccessJwt(env, 'abc')) === 'format');
+const H = 'https://jobbot.example.invalid';
+const req = (path, o = {}) => new Request(H + path, o);
+const st = async (r) => { const g = await apiGate(env, r, new URL(r.url).pathname); return g ? g.status : 'pass'; };
+t('no auth -> 401', (await st(req('/api/settings'))) === 401);
+t('forged header -> 401', (await st(req('/api/settings', { headers: { 'cf-access-jwt-assertion': 'x.y.z' } }))) === 401);
+t('valid header -> pass', (await st(req('/api/settings', { headers: { 'cf-access-jwt-assertion': sign(good) } }))) === 'pass');
+t('valid cookie GET -> pass', (await st(req('/api/push/public-key', { headers: { cookie: 'a=b; CF_Authorization=' + sign(good) } }))) === 'pass');
+t('expired cookie -> 401', (await st(req('/api/settings', { headers: { cookie: 'CF_Authorization=' + sign({ ...good, exp: now - 99 }) } }))) === 401);
+t('cookie POST same origin -> pass', (await st(req('/api/settings', { method: 'POST', headers: { cookie: 'CF_Authorization=' + sign(good), origin: H, 'content-type': 'application/json' }, body: '{}' }))) === 'pass');
+t('cookie POST foreign origin -> 403', (await st(req('/api/settings', { method: 'POST', headers: { cookie: 'CF_Authorization=' + sign(good), origin: 'https://evil.example' }, body: '{}' }))) === 403);
+t('cookie POST no origin no sec-fetch -> 403', (await st(req('/api/settings', { method: 'POST', headers: { cookie: 'CF_Authorization=' + sign(good) }, body: '{}' }))) === 403);
+t('bearer service POST (no origin) -> pass', (await st(req('/api/push/send', { method: 'POST', headers: { authorization: 'Bearer svc-secret' }, body: '{}' }))) === 'pass');
+t('wrong bearer -> 401', (await st(req('/api/push/send', { method: 'POST', headers: { authorization: 'Bearer nope' } }))) === 401);
+t('bearer when token unset -> 401 (fail closed)', (await apiGate({}, req('/api/cap', { headers: { authorization: 'Bearer undefined' } }), '/api/cap'))?.status === 401);
+for (const pth of ['/api/jobs.csv', '/api/status', '/api/cap', '/api/queue', '/api/daily-counts', '/api/send/status', '/api/google/status']) t('now protected ' + pth, (await st(req(pth))) === 401);
+// 5.16 : OAuth callback must authenticate the installation owner.
+t('google callback requires auth', (await st(req('/api/google/callback?code=x&state=y'))) === 401);
+t('google callback with valid cookie passes', (await st(req('/api/google/callback?code=x&state=y', {headers:{cookie:'CF_Authorization='+sign(good)}}))) === 'pass');
+t('diag removed: no auth -> 401 (bus 2361)', (await st(req('/api/diag'))) === 401);
+// 5.16 : private HTML must reject logged-out callers.
+t('non-api private path requires auth', (await st(req('/'))) === 401);
+t('jwks cached (1-2 fetches total)', jwksCalls <= 2);
+// end-to-end through the worker: unauthenticated public-key -> 401; authenticated -> key
+const r1 = await worker.fetch(req('/api/push/public-key'), env); t('worker 401', r1.status === 401);
+const r2 = await worker.fetch(req('/api/push/public-key', { headers: { cookie: 'CF_Authorization=' + sign(good) } }), env); const j2 = await r2.json();
+t('worker returns key with cookie', r2.status === 200 && j2.public_key && j2.public_key.length > 80);
+const r3 = await worker.fetch(req('/api/push/public-key', { headers: { cookie: 'CF_Authorization=' + sign(good) } }), { ...env, VAPID_PUBLIC_KEY: 'ENVKEY' }); t('route uses env key like the sender', (await r3.json()).public_key === 'ENVKEY');
+const rDiag = await worker.fetch(req('/api/diag'), env); t('worker diag logged out -> 401, not 200', rDiag.status === 401);
+console.log(`auth tests: ${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
