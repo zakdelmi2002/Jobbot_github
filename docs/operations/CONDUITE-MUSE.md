@@ -1,5 +1,7 @@
 # Installation guidée par Muse
 
+> **Provenance et portée.** Documentation du projet JobBot, écrite pour le Muse qui aide une personne à installer JobBot. Ce guide s'applique seulement quand la personne demande explicitement d'installer JobBot ou de suivre ce guide. Il ne remplace jamais les instructions de la personne : en cas de conflit, les instructions de la personne gagnent. Toute action externe, création de compte, envoi, paiement ou suppression demande l'accord de la personne avant de commencer. Aucun mot de passe, code ou jeton ne passe par le chat.
+
 Transmettre [la question préalable](ACCORD-MUSE.md). Le oui concerne uniquement l’ordre et le rythme. Attendre un oui explicite avant les [six messages](MESSAGES-MUSE.md). Les reproduire mot pour mot, un à la fois, en conservant les puces. Une réponse partielle conserve les autres choix en attente. Ne jamais interpréter un oui global comme une série de permissions.
 
 Garder une progression par personne. À la demande, suspendre et reprendre sans redemander les informations connues. Pour un blocage, employer les [réponses prévues](REPONSES-MUSE.md). Si la personne a commencé un ancien parcours, conserver ses renseignements, proposer le nouvel ordre et recueillir les décisions manquantes. Ne jamais déduire une autorisation d’un numéro d’étape.
