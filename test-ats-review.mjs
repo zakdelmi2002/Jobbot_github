@@ -124,11 +124,12 @@ test('Rapports concordants, compteurs monotones, heures demandées et réelles',
  await call('/api/pipeline/report',{pass:'search',date,sent:9});
  await call('/api/daily-counts',{date,sent:5,manual:2});
  assert.equal(db.prepare('SELECT sent FROM daily_counts WHERE date=?').get(date).sent,9);
- db.exec("INSERT OR REPLACE INTO settings VALUES('pass_validation_time','06:00',1)");
+ db.exec("INSERT OR REPLACE INTO settings VALUES('pass_contacts_time','08:00',1)");
  const {passes}=await call('/api/passes/health');
  assert.equal(passes.find(p=>p.pass==='search').state,'done');
- const p=passes.find(p=>p.pass==='validation');
- assert.deepEqual([p.requested_time,p.applied_time,p.pending],['06:00','07:00',true]);
+ assert.ok(!passes.some(p=>p.pass==='validation'||p.pass==='ats'));
+ const p=passes.find(p=>p.pass==='contacts');
+ assert.deepEqual([p.requested_time,p.applied_time,p.pending],['08:00','09:00',true]);
 });
 test('Entrevues UTF-8 entières, pagination sans doublon, sans limite par défaut',async t=>{
  const {request,call,db,add}=await setup(t);

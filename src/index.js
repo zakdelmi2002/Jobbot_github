@@ -242,7 +242,7 @@ const SETTING_DEFAULTS = {
   // keep the names he already knows.
   agent_muse_name: 'Muse',
 };
-const REVIEW_TIME_KEYS = ['pass_validation_time', 'pass_contacts_time', 'pass_ats_time'];
+const REVIEW_TIME_KEYS = ['pass_contacts_time']; // validation + ATS merged into send pass 2026-12-15
 const PASS_TIME_KEYS = ['pass_search_time', 'pass_send_time', 'pass_sweep_morning_time', 'pass_sweep_evening_time', 'pass_read_midnight_time', 'pass_read_noon_time', ...REVIEW_TIME_KEYS];
 const MUSE_PASS_TIME_KEYS = ['pass_search_time', 'pass_send_time', 'pass_sweep_morning_time', 'pass_sweep_evening_time', 'pass_read_midnight_time', 'pass_read_noon_time'];
 const validTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : null;
@@ -276,8 +276,9 @@ async function getSettings(env,req) {
   return {
     ...preferences(s),
     uncertain_review:s.uncertain_review!=='0',
-    review_passes:safeJson(s.review_passes,null)??(s.operations_v1==='1'?
-      ['validation','contacts','ats'].filter(k=>safeJson(s.schedule_times,{})?.[k]):null),
+    review_passes:(safeJson(s.review_passes,null)??(s.operations_v1==='1'?['contacts'].filter(k=>safeJson(s.schedule_times,{})?.[k]):null))?.filter(k=>k==='contacts')??null,
+    search_paused_until:/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z)?$/.test(s.search_paused_until||'')?s.search_paused_until:null,
+    search_pause_reason:String(s.search_pause_reason||'').slice(0,140),
     ats_min: parseAtsMinimum(s.ats_min) ?? ATS_MINIMUM,
     daily_cap: Math.max(0, Math.min(60, Math.floor(Number(s.daily_cap) || 0))),
     muse_pct: Number(s.muse_pct) || 0,
@@ -325,13 +326,7 @@ async function getSettings(env,req) {
 // rejects those times. Returns null when valid, else { rule, detail }.
 export function validatePassTimes(s) {
   const toMin = (t) => { const [h, m] = String(t || '').split(':').map(Number); return h * 60 + m; };
-  const cTime = s.pass_validation_time || '07:00';
-  const validation = toMin(cTime);
   const muse = MUSE_PASS_TIME_KEYS.map((k) => [k, toMin(s[k] || '00:00')]);
-  for (const [k, t] of muse) {
-    const d = (t - validation + 1440) % 1440;
-    if (!s.managed_ai&&(!s.review_passes||s.review_passes.includes('validation'))&&d < 30) return { rule: 'validation_window', detail: `${k} (${s[k]}) tombe dans la vérification du CV (${cTime}–${String(Math.floor((validation + 30) / 60) % 24).padStart(2, '0')}:${String((validation + 30) % 60).padStart(2, '0')})` };
-  }
   if (toMin(s.pass_search_time) >= toMin(s.pass_send_time)) return { rule: 'search_after_send', detail: `la recherche (${s.pass_search_time}) doit être avant l'envoi (${s.pass_send_time})` };
   const sorted = muse.map(([, t]) => t).sort((a, b) => a - b);
   for (let i = 0; i < sorted.length; i++) {
@@ -370,6 +365,8 @@ async function setSettings(env, patch, by, req, plan) {
   if (patch.muse_pct !== undefined) clean.muse_pct = String(Math.max(0, Math.min(100, Number(patch.muse_pct) || 0)));
   if (patch.cost_per_app !== undefined) clean.cost_per_app = String(Number(patch.cost_per_app) || 0.04);
   if (patch.paused !== undefined) clean.paused = patch.paused ? '1' : '0';
+  if (patch.search_paused_until !== undefined) clean.search_paused_until = patch.search_paused_until ? String(patch.search_paused_until).slice(0,40) : '';
+  if (patch.search_pause_reason !== undefined) clean.search_pause_reason = String(patch.search_pause_reason||'').slice(0,140);
   for (const k of ['notif_manual', 'notif_info', 'notif_deadline', 'notif_ack', 'blanket_consent']) {
     if (patch[k] !== undefined) clean[k] = patch[k] ? '1' : '0';
   }
@@ -1179,7 +1176,7 @@ export default {
         const time_zone=installationTimeZone(env);
         const plan=passSchedule(settings);
         const times=Object.fromEntries(plan.map(r=>[r.pass,r.requested_time]));
-        if(req.method==='GET')return json({time_zone,times,paused:settings.paused,confirmed:settings.confirmed_times});
+        if(req.method==='GET')return json({time_zone,times,paused:settings.paused,confirmed:settings.confirmed_times,search_paused_until:settings.search_paused_until,search_pause_reason:settings.search_pause_reason});
         if(req.method!=='POST')return json({error:'method'},405);
         const body=await req.json().catch(()=>null);
         if(body?.time_zone!==time_zone||!body.times||Object.keys(body.times).length!==plan.length||
@@ -1221,6 +1218,7 @@ export default {
         if(PASS_TIME_KEYS.some(k=>k in body&&!validTime(body[k])))return json({error:'invalid_time'},400);
         const current = await getSettings(env);
         if(current.managed_ai&&REVIEW_TIME_KEYS.some(k=>k in body))return json({error:'inactive_pass'},400);
+        if(['pass_validation_time','pass_ats_time'].some(k=>k in body))return json({error:'merged_into_send_pass'},400);
         const merged = { ...current };
         let timesChanged = false;
         for (const k of PASS_TIME_KEYS) if (body[k] !== undefined && validTime(body[k])) { merged[k] = body[k]; timesChanged = true; }

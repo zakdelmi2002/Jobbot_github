@@ -166,7 +166,7 @@ function tabPrincipal(d) {
   const stageV = (v) => (v == null ? '—' : v);
   const blockedRows = pl && !pl.empty ? Object.entries(pl.blocked || {}).filter(([, n]) => n > 0) : [];
   const blockedTotal = blockedRows.reduce((s, [, n]) => s + n, 0);
-  const PASS_STATE = { done: ['ok', 'faite ✓'], running: ['info', 'en cours'], failed: ['bad', 'échec'], missing: ['bad', 'pas démarrée'], later: ['neutral', 'à venir'], unknown: ['neutral', 'pas encore suivie'] };
+  const PASS_STATE = { done: ['ok', 'faite ✓'], running: ['info', 'en cours'], failed: ['bad', 'échec'], missing: ['bad', 'pas démarrée'], paused: ['neutral', 'pause volontaire'], later: ['neutral', 'à venir'], unknown: ['neutral', 'pas encore suivie'] };
   const health = d.passHealth || [];
   const bad = health.filter((h) => h.state === 'failed' || h.state === 'missing');
   const passName = () => d.settings?.agent_muse_name || 'Muse';
@@ -181,7 +181,7 @@ function tabPrincipal(d) {
   const sheetLine = dc ? `<div class="note">Bilan du jour, ${dayLabel(dc.date)} : <b>${dc.sent}</b> envoyée(s), <b>${dc.manual}</b> manuel(s).</div>` : '';
   const passList = health.length ? `<details class="inner" id="sec-passes"${bad.length ? ' open' : ''}><summary><span>État des passes${bad.length ? `<span class="bad-t"> · ${bad.length} en défaut</span>` : ` <span class="s">${health.filter((h) => h.state === 'done').length}/${health.length} faites</span>`}</span><i class="chev">${I.chev}</i></summary>${health.map((h) => {
     const [tone, lab] = PASS_STATE[h.state] || PASS_STATE.later;
-    return `<div class="pass"><span class="tm"><b>${esc(h.time)}</b></span><span><b>${esc(passName(h))}</b> · ${esc(h.label)}${h.pending?' · demandé à '+esc(h.requested_time)+' (à confirmer)':''} <span class="pill ${tone}">${lab}</span></span></div>`;
+    return `<div class="pass"><span class="tm"><b>${esc(h.time)}</b></span><span><b>${esc(passName(h))}</b> · ${esc(h.label)}${h.pending?' · demandé à '+esc(h.requested_time)+' (à confirmer)':''}${h.state==='paused'&&h.paused_until?' · reprise '+esc(String(h.paused_until).slice(0,16).replace('T',' ')):''} <span class="pill ${tone}">${lab}</span></span></div>`;
   }).join('')}<div class="note">Une passe en échec ou pas démarrée 30 min après son heure t’envoie une notification.</div></details>` : '';
   const queue=d.offerQueue;
   const remaining=Math.max(0,(d.settings?.daily_cap||0)-(dy.sentToday||0)-(queue?.counted||0));
@@ -583,11 +583,9 @@ function tabReglages(d) {
 
   const activities = [
     ['Recherche d’offres',"Cherche de nouvelles offres, calcule tes chances d'être accepté, lit le mandat et prépare un CV ciblé pour chaque poste.",['pass_search_time']],
-    ['Vérification',"L'IA Cloudflare propose les changements, Muse vérifie les faits, puis lettres et CV sont optimisés pour le score ATS.",['pass_validation_time']],
-    ['Envoi',"À l’heure prévue, ouvre Muse. Vérifie le poste et les fichiers, puis approuve chaque candidature avant l’envoi.",['pass_send_time']],
+    ['Envoi',"Corrections, lettres, CV sous 70 et score ATS sont vérifiés dans cette passe. L’IA Cloudflare propose les changements, Muse vérifie les faits, puis lettres et CV sont optimisés pour le score ATS. Approuve chaque candidature avant l’envoi.",['pass_send_time']],
     ['Courriels',"Muse classe les réponses, les refus et les invitations, puis note les échéances et les contacts.",['pass_sweep_morning_time','pass_sweep_evening_time']],
     ['Tes messages',"Muse répond à tes messages et vérifie les onglets, les compteurs et les horaires.",['pass_read_midnight_time','pass_read_noon_time']],
-    ['Suivi',"Relances à faire et entrevues à venir, préparées à l'avance.",['pass_ats_time']]
   ];
   const description=key=>key==='pass_contacts_time'
     ? 'Noter ou récupérer les contacts reçus, les ajouter et préparer les relances.'
@@ -609,9 +607,7 @@ function tabReglages(d) {
   const groups = [
     ['Candidatures', [
       [s.pass_search_time || '05:41', s.managed_ai?museName+' + IA Cloudflare':museName, 'Recherche', 'pass_search_time'],
-      [s.pass_validation_time || '07:00', museName+' + IA Cloudflare', 'Vérification du CV', 'pass_validation_time'],
-      [s.pass_send_time || '10:00', museName, 'Envoi', 'pass_send_time'],
-      [s.pass_ats_time || '13:17', museName, 'Suivi (score ATS)', 'pass_ats_time'],
+      [s.pass_send_time || '10:00', museName, 'Corrections, lettres, CV sous 70, score ATS et envois', 'pass_send_time'],
     ]],
     ['Messages de l\u2019appli', [
       [s.pass_read_midnight_time || '00:00', museName, 'Minuit', 'pass_read_midnight_time'],

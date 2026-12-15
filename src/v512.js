@@ -94,16 +94,17 @@ export function serializeAppIds(v) {
 
 // ---------- 5. pass schedule + alert decision ----------
 // Extra review times are configured separately on older installations.
+// Validation/letters/CV-under-70 and ATS scoring are part of the send pass
+// (decision 2026-12-15), not separate expected passes. Contacts remains the
+// only extra review pass, reported by the morning email sweep.
 export const REVIEW_PASSES = [
-  { pass: 'validation', key: 'pass_validation_time', applied: 'pass_validation_applied', time: '07:00', label: 'vérifie les lettres et prépare les CV sous 70' },
   { pass: 'contacts', key: 'pass_contacts_time', applied: 'pass_contacts_applied', time: '09:00', label: 'contacts et courriels de relance' },
-  { pass: 'ats', key: 'pass_ats_time', applied: 'pass_ats_applied', time: '13:17', label: 'score ATS des candidatures envoyées' },
 ];
 export const MUSE_PASSES = [
   { pass: 'read_midnight', key: 'pass_read_midnight_time', label: 'lecture des messages' },
   { pass: 'search', key: 'pass_search_time', label: 'recherche des offres' },
   { pass: 'sweep_morning', key: 'pass_sweep_morning_time', label: 'tri des courriels du matin' },
-  { pass: 'send', key: 'pass_send_time', label: 'corrections, lettres et envois' },
+  { pass: 'send', key: 'pass_send_time', label: 'corrections, lettres, CV sous 70, score ATS et envois' },
   { pass: 'read_noon', key: 'pass_read_noon_time', label: 'lecture des messages' },
   { pass: 'sweep_evening', key: 'pass_sweep_evening_time', label: 'tri des courriels du soir' },
 ];
@@ -116,7 +117,9 @@ export function passSchedule(settings = {}) {
   return [...muse, ...review].map(row=>{
     const requested=settings[row.key]||row.time;
     const applied=settings.confirmed_times?.[row.pass]||row.applied_time||null;
-    return {...row,requested_time:requested,applied_time:applied,time:applied||requested,
+    const paused = row.pass==='search' && settings.search_paused_until
+      ? { paused_until: settings.search_paused_until, pause_reason: settings.search_pause_reason || '' } : {};
+    return {...row,...paused,requested_time:requested,applied_time:applied,time:applied||requested,
       pending:requested!==settings.confirmed_times?.[row.pass]};
   }).sort((a, b) => a.time.localeCompare(b.time));
 }
@@ -141,7 +144,8 @@ export function passHealth(schedule, eventsByPass, nowMin, watched = null) {
     const ev = eventsByPass[s.pass] || [];
     const last = ev.length ? ev[ev.length - 1] : null;
     let state = 'later';
-    if (last?.event === 'failed') state = 'failed';
+    if (s.paused_active) state = 'paused';
+    else if (last?.event === 'failed') state = 'failed';
     else if (last?.event === 'end') state = 'done';
     else if (last?.event === 'start') state = 'running';
     else if (watched && !watched.has(s.pass)) state = 'unknown'; // never reported yet
@@ -429,7 +433,9 @@ export async function passHealthToday(env, deps) {
   const today = deps.todayIso(env);
   const watched=await watchedPasses(env,today);
   for(const key of Object.keys(s.confirmed_times||{}))watched.add(key);
-  return passHealth(passSchedule(s),await eventsToday(env,today),localNowMin(deps.nowSec(),installationTimeZone(env)),watched);
+  const now=deps.nowSec();
+  const schedule=passSchedule(s).map(r=>({...r,paused_active:!!(r.paused_until && Date.parse(r.paused_until)/1000>now)}));
+  return passHealth(schedule,await eventsToday(env,today),localNowMin(now,installationTimeZone(env)),watched);
 }
 
 async function raiseAlert(env, deps, s, runDate, kind, note) {
@@ -452,6 +458,7 @@ export async function checkPasses(env, deps) {
   const ev = await eventsToday(env, today);
   const raised = [];
   for (const sch of passSchedule(s)) {
+    if (sch.paused_until && Date.parse(sch.paused_until)/1000>deps.nowSec()) continue; // voluntary pause, e.g. queue plan
     const kind = passAlertKind({ time: sch.time, events: ev[sch.pass] || [], nowMin, watched: watched.has(sch.pass)||!!s.confirmed_times?.[sch.pass] });
     if (kind && kind !== 'failed' && await raiseAlert(env, deps, sch, today, kind)) raised.push([sch.pass, kind]);
   }
